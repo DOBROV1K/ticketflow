@@ -1,0 +1,9 @@
+packages:
+    github.com/DOBROV1K/ticketflow/catalog/internal/services/studentsService:
+        config:
+            dir: "{{.InterfaceDir}}/mocks"
+            filename: "mocks.go"
+            pkgname: "mocks"
+            structname: "{{.InterfaceName}}"
+        interfaces:
+            StudentStorage:

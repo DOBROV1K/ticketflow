@@ -1,0 +1,65 @@
+@base = http://localhost:8080
+@email = anna@example.org
+@id = 1
+
+### 1. Проверка доступности HTTP-сервера и описания API
+GET {{base}}/swagger.json
+
+### 2. Создание студента. На новом email ожидается 200 и {}
+POST {{base}}/studentInfo/upsert
+Content-Type: application/json
+
+{
+  "students": [
+    { "name": "Аня", "email": "{{email}}", "age": "20" }
+  ]
+}
+
+### 3. Чтение. Подставь реальный ID в @id в начале файла
+POST {{base}}/studentInfo/get-by-ids
+Content-Type: application/json
+
+{ "ids": ["{{id}}", "999999"] }
+
+### 4. Тот же email, другое имя. После шага 2 ожидается 500, имя останется прежним
+POST {{base}}/studentInfo/upsert
+Content-Type: application/json
+
+{
+  "students": [
+    { "name": "Анна", "email": "{{email}}", "age": "20" }
+  ]
+}
+
+### 5. Отрицательный возраст. Шлюз отклоняет JSON до вызова gRPC, ожидается 400
+POST {{base}}/studentInfo/upsert
+Content-Type: application/json
+
+{
+  "students": [
+    { "name": "Ира", "email": "ira@example.org", "age": -1 }
+  ]
+}
+
+### 6. Ноль допустим в uint64. Сервис отклоняет всю пачку, ожидается 500
+POST {{base}}/studentInfo/upsert
+Content-Type: application/json
+
+{
+  "students": [
+    { "name": "Ира", "email": "ira@example.org", "age": 18 },
+    { "name": "Олег", "email": "oleg@example.org", "age": 0 }
+  ]
+}
+
+### 7. Пустая выборка. Ожидается 200 и {"studentInfos":[]}
+POST {{base}}/studentInfo/get-by-ids
+Content-Type: application/json
+
+{ "ids": [] }
+
+### 8. Пустая запись. Squirrel не может собрать INSERT, ожидается 500
+POST {{base}}/studentInfo/upsert
+Content-Type: application/json
+
+{ "students": [] }
