@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package catalog.models.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/DOBROV1K/ticketflow/catalog/internal/pb/models";
+
+message EventInfoModel {
+    int64 id = 1;
+    string name = 2;
+    string description = 3;
+    int64 hall_id = 4;
+    google.protobuf.Timestamp start_time = 5;
+    int64 price = 6; // Цена билета в копейках.
+    string status = 7;
+}
+
+// Для создания и полного обновления. При обновлении ID берётся из пути запроса.
+message EventInputModel {
+    string name = 1;
+    string description = 2;
+    int64 hall_id = 3;
+    google.protobuf.Timestamp start_time = 4;
+    int64 price = 5; // Цена билета в копейках.
+    string status = 6;
+}

@@ -1,0 +1,29 @@
+openapiOptions:
+  file:
+    - file: catalog_api/catalog.proto
+      option:
+        info:
+          title: TicketFlow API
+          version: "1.0"
+          description: "Создайте зал, места и мероприятие со статусом PUBLISHED. Забронируйте и оплатите заказ, затем получите билеты и QR-коды. Цены указываются в копейках."
+  service:
+    - service: catalog.service.v1.CatalogService
+      option:
+        description: Мероприятия, залы и места
+    - service: booking.service.v1.BookingService
+      option:
+        description: Бронирование, отмена и оплата заказов
+    - service: ticket.service.v1.TicketService
+      option:
+        description: Билеты, QR-коды и контроль прохода
+  method:
+    - method: ticket.service.v1.TicketService.GetTicketQR
+      option:
+        produces: ["image/png"]
+        responses:
+          "200":
+            description: QR-код билета в формате PNG
+            schema:
+              jsonSchema:
+                type: ["STRING"]
+                format: binary

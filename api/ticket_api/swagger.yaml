@@ -1,0 +1,12 @@
+openapiOptions:
+  method:
+    - method: ticket.service.v1.TicketService.GetTicketQR
+      option:
+        produces: ["image/png"]
+        responses:
+          "200":
+            description: QR-код билета в формате PNG
+            schema:
+              jsonSchema:
+                type: ["STRING"]
+                format: binary

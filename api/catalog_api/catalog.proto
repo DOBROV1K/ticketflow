@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package catalog.service.v1;
+
+option go_package = "github.com/DOBROV1K/ticketflow/catalog/internal/pb/catalog_api";
+
+import "google/api/annotations.proto";
+import "models/event.proto";
+import "models/hall.proto";
+import "models/seat.proto";
+
+service CatalogService {
+    // Создать мероприятие в выбранном зале
+    rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse) {
+        option (google.api.http) = {
+            post: "/events"
+            body: "event"
+        };
+    }
+
+    // Получить мероприятие по ID
+    rpc GetEventByID(GetEventByIDRequest) returns (GetEventByIDResponse) {
+        option (google.api.http) = {
+            get: "/events/{id}"
+        };
+    }
+
+    // Получить список всех мероприятий
+    rpc GetEvents(GetEventsRequest) returns (GetEventsResponse) {
+        option (google.api.http) = {
+            get: "/events"
+        };
+    }
+
+    // Обновить данные мероприятия
+    rpc UpdateEvent(UpdateEventRequest) returns (UpdateEventResponse) {
+        option (google.api.http) = {
+            put: "/events/{id}"
+            body: "event"
+        };
+    }
+
+    // Создать зал
+    rpc CreateHall(CreateHallRequest) returns (CreateHallResponse) {
+        option (google.api.http) = {
+            post: "/halls"
+            body: "hall"
+        };
+    }
+
+    // Получить название и адрес зала
+    rpc GetHallByID(GetHallByIDRequest) returns (GetHallByIDResponse) {
+        option (google.api.http) = {
+            get: "/halls/{id}"
+        };
+    }
+
+    // Добавить места в зал
+    rpc CreateSeats(CreateSeatsRequest) returns (CreateSeatsResponse) {
+        option (google.api.http) = {
+            post: "/seats"
+            body: "*"
+        };
+    }
+
+    // Получить список мест по ID зала
+    rpc GetSeatsByHallID(GetSeatsByHallIDRequest) returns (GetSeatsByHallIDResponse) {
+        option (google.api.http) = {
+            get: "/halls/{hall_id}/seats"
+        };
+    }
+
+    // Посмотреть схему зала для мероприятия
+    //
+    // Схема включает все места. Booking проверяет их доступность при бронировании.
+    rpc GetSeatsByEventID(GetSeatsByEventIDRequest) returns (GetSeatsByEventIDResponse) {
+        option (google.api.http) = {
+            get: "/events/{event_id}/seats"
+        };
+    }
+}
+
+message CreateEventRequest {
+    catalog.models.v1.EventInputModel event = 1;
+}
+
+message CreateEventResponse {
+    int64 id = 1;
+}
+
+message GetEventByIDRequest {
+    int64 id = 1;
+}
+
+message GetEventByIDResponse {
+    catalog.models.v1.EventInfoModel event = 1;
+}
+
+message GetEventsRequest {}
+
+message GetEventsResponse {
+    repeated catalog.models.v1.EventInfoModel events = 1;
+}
+
+message UpdateEventRequest {
+    int64 id = 1;
+    catalog.models.v1.EventInputModel event = 2;
+}
+
+message UpdateEventResponse {}
+
+message CreateHallRequest {
+    catalog.models.v1.HallInputModel hall = 1;
+}
+
+message CreateHallResponse {
+    int64 id = 1;
+}
+
+message GetHallByIDRequest {
+    int64 id = 1;
+}
+
+message GetHallByIDResponse {
+    catalog.models.v1.HallInfoModel hall = 1;
+}
+
+message CreateSeatsRequest {
+    repeated catalog.models.v1.SeatInputModel seats = 1;
+}
+
+message CreateSeatsResponse {}
+
+message GetSeatsByHallIDRequest {
+    int64 hall_id = 1;
+}
+
+message GetSeatsByHallIDResponse {
+    repeated catalog.models.v1.SeatInfoModel seats = 1;
+}
+
+message GetSeatsByEventIDRequest {
+    int64 event_id = 1;
+}
+
+message GetSeatsByEventIDResponse {
+    repeated catalog.models.v1.SeatInfoModel seats = 1;
+}

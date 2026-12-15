@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package catalog.models.v1;
+
+option go_package = "github.com/DOBROV1K/ticketflow/catalog/internal/pb/models";
+
+message HallInfoModel {
+    int64 id = 1;
+    string name = 2;
+    string address = 3;
+}
+
+message HallInputModel {
+    string name = 1;
+    string address = 2;
+}

@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"os"
 
-	server "github.com/DOBROV1K/ticketflow/catalog/internal/api/student_service_api"
-	studentsinfoupsertconsumer "github.com/DOBROV1K/ticketflow/catalog/internal/consumer/students_Info_upsert_consumer"
+	"github.com/DOBROV1K/ticketflow/catalog/config"
+	server "github.com/DOBROV1K/ticketflow/catalog/internal/api/catalog_service_api"
 
-	"github.com/DOBROV1K/ticketflow/catalog/internal/pb/students_api"
+	"github.com/DOBROV1K/ticketflow/catalog/internal/pb/catalog_api"
 	"github.com/go-chi/chi/v5"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	httpSwagger "github.com/swaggo/http-swagger"
@@ -19,33 +19,36 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func AppRun(api server.StudentServiceAPI, studentInfoUpsertConsumer *studentsinfoupsertconsumer.StudentInfoUpsertConsumer) {
-	go studentInfoUpsertConsumer.Consume(context.Background())
+func AppRun(api server.CatalogServiceAPI, cfg config.ServerConfig) {
+	grpcAddr := fmt.Sprintf(":%d", cfg.GRPCPort)
+	httpAddr := fmt.Sprintf(":%d", cfg.HTTPPort)
+	endpoint := fmt.Sprintf("127.0.0.1:%d", cfg.GRPCPort)
+
 	go func() {
-		if err := runGRPCServer(api); err != nil {
+		if err := runGRPCServer(api, grpcAddr); err != nil {
 			panic(fmt.Errorf("failed to run gRPC server: %v", err))
 		}
 	}()
 
-	if err := runGatewayServer(); err != nil {
+	if err := runGatewayServer(httpAddr, endpoint); err != nil {
 		panic(fmt.Errorf("failed to run gateway server: %v", err))
 	}
 }
 
-func runGRPCServer(api server.StudentServiceAPI) error {
-	lis, err := net.Listen("tcp", ":50051")
+func runGRPCServer(api server.CatalogServiceAPI, addr string) error {
+	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
 
 	s := grpc.NewServer()
-	students_api.RegisterStudentsServiceServer(s, &api)
+	catalog_api.RegisterCatalogServiceServer(s, &api)
 
-	slog.Info("gRPC-server server listening on :50051")
+	slog.Info("gRPC server listening", "addr", addr)
 	return s.Serve(lis)
 }
 
-func runGatewayServer() error {
+func runGatewayServer(addr, grpcEndpoint string) error {
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -67,13 +70,13 @@ func runGatewayServer() error {
 	mux := runtime.NewServeMux()
 	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 
-	err := students_api.RegisterStudentsServiceHandlerFromEndpoint(ctx, mux, ":50051", opts)
+	err := catalog_api.RegisterCatalogServiceHandlerFromEndpoint(ctx, mux, grpcEndpoint, opts)
 	if err != nil {
 		panic(err)
 	}
 
 	r.Mount("/", mux)
 
-	slog.Info("gRPC-Gateway server listening on :8080")
-	return http.ListenAndServe(":8080", r)
+	slog.Info("gRPC-Gateway server listening", "addr", addr)
+	return http.ListenAndServe(addr, r)
 }

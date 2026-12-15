@@ -1,22 +1,18 @@
 database:
-  host: "localhost"
-  port: 5432
+  host: "127.0.0.1"
+  port: 15432
   username: "admin"
   password: "admin"
-  name: "students"
+  name: "catalog_db"
   ssl_mode: "disable"
 
-kafka:
-  host: "localhost"
-  port: 9092
-  student_info_upsert_topic_name: "studens_info_upsert"
-  student_info_event_topic_name: "studens_info_event"
+server:
+  http_port: 8080
+  grpc_port: 50051
 
-StudentServiceSettings:
+clients:
+  booking_addr: "localhost:50052"
+
+CatalogServiceSettings:
   minNameLen: 1
   maxNameLen: 50
-
-GroupServiceSettings:
-  httpAddr: ""
-  maxNameLen: ""
-  

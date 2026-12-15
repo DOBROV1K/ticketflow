@@ -9,8 +9,9 @@ import (
 
 type Config struct {
 	Database               DatabaseConfig         `yaml:"database"`
-	Kafka                  KafkaConfig            `yaml:"kafka"`
-	StudentServiceSettings StudentServiceSettings `yaml:"StudentServiceSettings"`
+	Server                 ServerConfig           `yaml:"server"`
+	Clients                ClientsConfig          `yaml:"clients"`
+	CatalogServiceSettings CatalogServiceSettings `yaml:"CatalogServiceSettings"`
 }
 
 type DatabaseConfig struct {
@@ -22,14 +23,16 @@ type DatabaseConfig struct {
 	SSLMode  string `yaml:"ssl_mode"`
 }
 
-type KafkaConfig struct {
-	Host                       string `yaml:"host"`
-	Port                       int    `yaml:"port"`
-	StudentInfoUpsertTopicName string `yaml:"student_info_upsert_topic_name"`
-	StudentInfoEventTopicName  string `yaml:"student_info_event_topic_name"`
+type ServerConfig struct {
+	HTTPPort int `yaml:"http_port"`
+	GRPCPort int `yaml:"grpc_port"`
 }
 
-type StudentServiceSettings struct {
+type ClientsConfig struct {
+	BookingAddr string `yaml:"booking_addr"`
+}
+
+type CatalogServiceSettings struct {
 	MinNameLen int `yaml:"minNameLen"`
 	MaxNameLen int `yaml:"maxNameLen"`
 }

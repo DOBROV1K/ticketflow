@@ -1,0 +1,18 @@
+database:
+  host: "catalog-db"
+  port: 5432
+  username: "admin"
+  password: "admin"
+  name: "catalog_db"
+  ssl_mode: "disable"
+
+server:
+  http_port: 8080
+  grpc_port: 50051
+
+clients:
+  booking_addr: "booking:50052"
+
+CatalogServiceSettings:
+  minNameLen: 1
+  maxNameLen: 50

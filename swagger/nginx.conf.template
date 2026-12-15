@@ -1,0 +1,31 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    index index.html;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    location = /swagger.json {
+        alias /spec/ticketflow.swagger.json;
+        add_header Cache-Control "no-store";
+    }
+
+    location ~ ^/(events|halls|seats)(/|$) {
+        set $catalog catalog:8080;
+        proxy_pass http://$catalog;
+    }
+
+    # Список билетов заказа обслуживает Ticket, остальные /orders — Booking.
+    location ~ ^/(tickets(/|$)|orders/[^/]+/tickets/?$) {
+        set $ticket ticket:8083;
+        proxy_pass http://$ticket;
+    }
+
+    location /orders {
+        set $booking booking:8082;
+        proxy_pass http://$booking;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

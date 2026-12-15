@@ -9,17 +9,17 @@ import (
 )
 
 func main() {
-
 	cfg, err := config.LoadConfig(os.Getenv("configPath"))
 	if err != nil {
 		panic(fmt.Sprintf("ошибка парсинга конфига, %v", err))
 	}
 
-	studentsStorage := bootstrap.InitPGStorage(cfg)
-	studentService := bootstrap.InitStudentService(studentsStorage, cfg)
-	studentsInfoProcessor := bootstrap.InitStudentsInfoProcessor(studentService)
-	studentsinfoupsertconsumer := bootstrap.InitStudentInfoUpsertConsumer(cfg, studentsInfoProcessor)
-	studentsApi := bootstrap.InitStudentServiceAPI(studentService)
+	storage := bootstrap.InitPGStorage(cfg)
+	defer storage.Close()
 
-	bootstrap.AppRun(*studentsApi, studentsinfoupsertconsumer)
+	catalogService := bootstrap.InitCatalogService(storage, cfg)
+
+	catalogAPI := bootstrap.InitCatalogServiceAPI(catalogService)
+
+	bootstrap.AppRun(*catalogAPI, cfg.Server)
 }

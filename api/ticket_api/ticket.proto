@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package ticket.service.v1;
+
+option go_package = "github.com/DOBROV1K/ticketflow/ticket/internal/pb/ticket_api";
+
+import "google/api/annotations.proto";
+import "google/api/httpbody.proto";
+import "google/protobuf/timestamp.proto";
+
+service TicketService {
+    // Получить билеты по заказу
+    //
+    // Пока Ticket обрабатывает сообщение об оплате, список билетов может быть пустым.
+    rpc GetTicketsByOrderID(GetTicketsByOrderIDRequest) returns (GetTicketsByOrderIDResponse) {
+        option (google.api.http) = { get: "/orders/{order_id}/tickets" };
+    }
+
+    // Скачать QR-код билета в формате PNG
+    rpc GetTicketQR(GetTicketQRRequest) returns (google.api.HttpBody) {
+        option (google.api.http) = { get: "/tickets/{id}/qr" };
+    }
+
+    // Погасить билет при входе на мероприятие
+    //
+    // Передайте текст из QR-кода и ID мероприятия. Повторный проход по этому билету невозможен.
+    rpc UseTicket(UseTicketRequest) returns (UseTicketResponse) {
+        option (google.api.http) = { post: "/tickets/use" body: "*" };
+    }
+}
+
+message GetTicketsByOrderIDRequest {
+    int64 order_id = 1;
+    int64 user_id = 2;
+}
+
+message GetTicketsByOrderIDResponse {
+    repeated TicketInfoModel tickets = 1;
+}
+
+message TicketInfoModel {
+    int64 id = 1;
+    int64 order_id = 2;
+    int64 event_id = 3;
+    int64 seat_id = 4;
+    string status = 5;
+    google.protobuf.Timestamp issued_at = 6;
+}
+
+message GetTicketQRRequest {
+    int64 id = 1;
+    int64 user_id = 2;
+}
+
+message UseTicketRequest {
+    int64 event_id = 1;
+    string token = 2;
+}
+
+message UseTicketResponse {
+    string status = 1;
+}

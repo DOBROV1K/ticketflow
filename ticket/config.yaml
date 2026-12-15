@@ -1,0 +1,17 @@
+database:
+  host: "127.0.0.1"
+  port: 15434
+  username: "admin"
+  password: "admin"
+  name: "tickets_db"
+  ssl_mode: "disable"
+
+server:
+  http_port: 8083
+  grpc_port: 50053
+
+kafka:
+  host: "127.0.0.1"
+  port: 19092
+  ticket_event_topic_name: "ticket_events"
+  group_id: "ticket-service"

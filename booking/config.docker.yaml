@@ -1,0 +1,28 @@
+database:
+  host: "booking-db"
+  port: 5432
+  username: "admin"
+  password: "admin"
+  name: "orders_db"
+  ssl_mode: "disable"
+
+server:
+  http_port: 8082
+  grpc_port: 50052
+
+clients:
+  catalog_addr: "catalog:50051"
+
+redis:
+  host: "redis"
+  port: 6379
+  db: 0
+
+kafka:
+  host: "kafka"
+  port: 9094
+  ticket_event_topic_name: "ticket_events"
+
+BookingServiceSettings:
+  lockTTL: 15m
+  maxTicketsPerUserPerEvent: 4

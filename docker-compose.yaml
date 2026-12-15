@@ -1,12 +1,58 @@
-version: '3.8'
+name: ticketflow
 
 services:
+  catalog-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: catalog_db
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - catalog_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admin", "-d", "catalog_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  booking-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: orders_db
+    ports:
+      - "127.0.0.1:15433:5432"
+    volumes:
+      - booking_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admin", "-d", "orders_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  ticket-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: tickets_db
+    ports:
+      - "127.0.0.1:15434:5432"
+    volumes:
+      - ticket_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admin", "-d", "tickets_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
   redis:
     image: redis:7-alpine
-    container_name: redis
-    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:16379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -14,74 +60,120 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
-    networks:
-    - students-net
 
-  postgres:
-    image: postgres:15-alpine
-    container_name: postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: students
+  redis-ui:
+    image: ghcr.io/joeferner/redis-commander:latest
+    user: redis
+    depends_on:
+      redis:
+        condition: service_healthy
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin"]
-      interval: 5s
-      timeout: 3s
-      retries: 3
-    networks:
-    - students-net
+      - "127.0.0.1:8085:8081"
+    environment:
+      REDIS_HOSTS: "ticketflow:redis:6379:0"
+      READ_ONLY: "true"
+      USE_SCAN: "true"
 
   kafka:
-    image: apache/kafka:latest
-    container_name: kafka
+    image: apache/kafka:4.1.1
     environment:
-      - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw  # Фиксированный кластер ID
-      - KAFKA_NODE_ID=1
-      - KAFKA_PROCESS_ROLES=broker,controller
-      - KAFKA_LISTENERS=PLAINTEXT_HOST://:9092,PLAINTEXT_DOCKER://:9094,CONTROLLER://:9093
-      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT_HOST://localhost:9092,PLAINTEXT_DOCKER://kafka:9094
-      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
-      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,PLAINTEXT_DOCKER:PLAINTEXT
-      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
-      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT_DOCKER
-      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
-      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
-      - KAFKA_LOG_DIRS=/kafka/kraft-combined-logs
+      CLUSTER_ID: 5L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT_HOST://:9092,PLAINTEXT_DOCKER://:9094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT_HOST://localhost:19092,PLAINTEXT_DOCKER://kafka:9094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,PLAINTEXT_DOCKER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_DOCKER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
-      - "9092:9092"
-      - "9094:9094"
+      - "127.0.0.1:19092:9092"
     volumes:
-      - kafka_data:/kafka/kraft-combined-logs
-    networks:
-      - students-net
+      - kafka_data:/var/lib/kafka/data
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui
     depends_on:
       - kafka
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     environment:
-      - KAFKA_CLUSTERS_0_BOOTSTRAP_SERVERS=kafka:9094  # Используем внутренний порт
-      - KAFKA_CLUSTERS_0_NAME=kraft
-      - KAFKA_UI_AUTH_ENABLED=false
-    networks:
-      - students-net
+      KAFKA_CLUSTERS_0_BOOTSTRAP_SERVERS: kafka:9094
+      KAFKA_CLUSTERS_0_NAME: ticketflow
+
+  kafka-init:
+    image: apache/kafka:4.1.1
+    depends_on:
+      - kafka
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka:9094", "--create", "--if-not-exists", "--topic", "ticket_events", "--partitions", "1", "--replication-factor", "1"]
+
+  catalog:
+    build: ./catalog
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:50051:50051"
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+
+  booking:
+    build: ./booking
+    ports:
+      - "127.0.0.1:8082:8082"
+      - "127.0.0.1:50052:50052"
+    depends_on:
+      booking-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
+  ticket:
+    build: ./ticket
+    ports:
+      - "127.0.0.1:8083:8083"
+      - "127.0.0.1:50053:50053"
+    depends_on:
+      ticket-db:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
+  swagger:
+    image: swaggerapi/swagger-ui:v5.32.0
+    ports:
+      - "127.0.0.1:8084:8080"
+    environment:
+      SWAGGER_JSON_URL: /swagger.json
+      VALIDATOR_URL: none
+      DOC_EXPANSION: list
+      DEEP_LINKING: "true"
+    volumes:
+      - ./swagger:/spec:ro
+      - ./swagger/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      catalog:
+        condition: service_healthy
+      booking:
+        condition: service_healthy
+      ticket:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/swagger.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
 
 volumes:
+  catalog_data:
+  booking_data:
+  ticket_data:
   redis_data:
-  postgres_data:
-  zookeeper_data:
   kafka_data:
-
-networks:
-  students-net:
-    name: students-net
-    driver: bridge

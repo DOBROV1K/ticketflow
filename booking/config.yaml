@@ -1,0 +1,28 @@
+database:
+  host: "127.0.0.1"
+  port: 15433
+  username: "admin"
+  password: "admin"
+  name: "orders_db"
+  ssl_mode: "disable"
+
+server:
+  http_port: 8082
+  grpc_port: 50052
+
+clients:
+  catalog_addr: "127.0.0.1:50051"
+
+redis:
+  host: "127.0.0.1"
+  port: 16379
+  db: 0
+
+kafka:
+  host: "127.0.0.1"
+  port: 19092
+  ticket_event_topic_name: "ticket_events"
+
+BookingServiceSettings:
+  lockTTL: 15m
+  maxTicketsPerUserPerEvent: 4

@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package booking.service.v1;
+
+option go_package = "github.com/DOBROV1K/ticketflow/booking/internal/pb/booking_api";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+service BookingService {
+    // Забронировать выбранные места
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse) {
+        option (google.api.http) = { post: "/orders" body: "*" };
+    }
+
+    // Узнать статус заказа и срок брони
+    rpc GetOrderByID(OrderRequest) returns (OrderInfoModel) {
+        option (google.api.http) = { get: "/orders/{id}" };
+    }
+
+    // Отменить бронь и освободить места
+    rpc CancelOrder(OrderRequest) returns (CancelOrderResponse) {
+        option (google.api.http) = { post: "/orders/{id}/cancel" body: "*" };
+    }
+
+    // Оплатить заказ и запросить выпуск билетов
+    //
+    // Если published=false, платёж уже сохранён. Повторите запрос с тем же ID заказа, чтобы снова отправить сообщение в Kafka.
+    rpc PayOrder(OrderRequest) returns (PaymentInfoModel) {
+        option (google.api.http) = { post: "/orders/{id}/pay" body: "*" };
+    }
+}
+
+message CreateOrderRequest {
+    int64 user_id = 1;
+    int64 event_id = 2;
+    repeated int64 seat_ids = 3;
+}
+
+message CreateOrderResponse {
+    int64 id = 1;
+}
+
+message OrderRequest {
+    int64 id = 1;
+    int64 user_id = 2;
+}
+
+message OrderInfoModel {
+    int64 id = 1;
+    int64 user_id = 2;
+    int64 event_id = 3;
+    repeated int64 seat_ids = 4;
+    int64 amount = 5; // Копейки.
+    string status = 6;
+    google.protobuf.Timestamp expires_at = 7;
+    google.protobuf.Timestamp created_at = 8;
+}
+
+message CancelOrderResponse {}
+
+message PaymentInfoModel {
+    int64 id = 1;
+    int64 order_id = 2;
+    int64 amount = 3;
+    google.protobuf.Timestamp paid_at = 4;
+    bool published = 5;
+}
